@@ -1,3 +1,4 @@
+import { isEmptyHelpDraft } from "@t3tools/client-runtime/help-draft";
 import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
@@ -856,7 +857,7 @@ export function deriveComposerSendState(options: {
     sendableTerminalContexts,
     expiredTerminalContextCount,
     hasSendableContent:
-      trimmedPrompt.length > 0 ||
+      (trimmedPrompt.length > 0 && !isEmptyHelpDraft(trimmedPrompt)) ||
       options.imageCount > 0 ||
       (options.existingAttachmentCount ?? 0) > 0 ||
       sendableTerminalContexts.length > 0 ||

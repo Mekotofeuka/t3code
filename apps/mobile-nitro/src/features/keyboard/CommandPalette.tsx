@@ -19,7 +19,7 @@ import {
   type ShownOrder,
 } from "@t3tools/client-runtime/state/thread-search";
 import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
-import { T3_CODE_DOCS_URL } from "@t3tools/client-runtime/help";
+import { ASK_SEARCH_TERMS, T3_CODE_DOCS_URL } from "@t3tools/client-runtime/help";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
@@ -90,8 +90,8 @@ import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
 import { openUrl } from "../../platform/native.ts";
-import { startTriage } from "../triage/useStartTriage.ts";
-import { useTriageEnvironmentId } from "../triage/useTriageEnvironmentId.ts";
+import { startHelp } from "../triage/useStartHelp.ts";
+import { useHelpEnvironmentId } from "../triage/useHelpEnvironmentId.ts";
 import {
   type CommandPaletteItem,
   type CommandPaletteResult,
@@ -131,6 +131,7 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   usage: "chart.bar.xaxis",
   wrapped: "star",
   archive: "archivebox",
+  ask: "questionmark.bubble",
   triage: "stethoscope",
   docs: "book",
   agents: "person.2",
@@ -371,9 +372,9 @@ function OpenCommandPaletteContent() {
   const touchRecognizers = useTouchStart(search.holdOrder);
 
   const draftEnvironmentId = activeRoute.name === "NewChat" ? (draft?.environmentId ?? null) : null;
-  const triageEnvironmentId = useTriageEnvironmentId(
-    activeThreadRef?.environmentId ?? draftEnvironmentId,
-  );
+  const onScreen = activeThreadRef?.environmentId ?? draftEnvironmentId;
+  const triageEnvironmentId = useHelpEnvironmentId(onScreen, "triage");
+  const askEnvironmentId = useHelpEnvironmentId(onScreen, "ask");
   const guestSharePermitted = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(activeThreadRef?.environmentId ?? null),
   );
@@ -542,6 +543,15 @@ function OpenCommandPaletteContent() {
 
     const triageEnvironmentLabel =
       triageEnvironmentId === null ? undefined : labelByEnvironmentId.get(triageEnvironmentId);
+    if (askEnvironmentId !== null) {
+      actions.push({
+        key: "ask",
+        kind: "action",
+        title: m(msg("Ask about T3 Code")),
+        searchTerms: ASK_SEARCH_TERMS,
+        run: () => void startHelp(askEnvironmentId, "ask"),
+      });
+    }
     actions.push({
       key: "triage",
       kind: "action",
@@ -550,7 +560,7 @@ function OpenCommandPaletteContent() {
         ? {}
         : { detail: m(msg`On ${{ environment: triageEnvironmentLabel }}`) }),
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
-      run: () => void startTriage(triageEnvironmentId),
+      run: () => void startHelp(triageEnvironmentId, "triage"),
     });
 
     const projectByKey = new Map(
@@ -688,6 +698,7 @@ function OpenCommandPaletteContent() {
     projectOrder,
     projects,
     threads,
+    askEnvironmentId,
     triageEnvironmentId,
   ]);
 
